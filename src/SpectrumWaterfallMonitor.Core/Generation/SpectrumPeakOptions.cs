@@ -1,5 +1,8 @@
 namespace SpectrumWaterfallMonitor.Core.Generation
 {
+    /// <summary>
+    /// Describes a synthetic peak or band used by <see cref="SpectrumGenerator"/>.
+    /// </summary>
     public record SpectrumPeakOptions(
         double CenterMhz,
         double WidthMhz,

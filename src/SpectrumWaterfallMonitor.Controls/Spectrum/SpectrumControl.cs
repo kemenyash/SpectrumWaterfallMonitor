@@ -6,6 +6,9 @@ using System.Windows.Media;
 
 namespace SpectrumWaterfallMonitor.Controls.Spectrum
 {
+    /// <summary>
+    /// Displays a single <see cref="SpectrumFrame"/> as a spectrum line plot.
+    /// </summary>
     public class SpectrumControl : FrameworkElement
     {
         private SpectrumSmoother smoother;
@@ -21,6 +24,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
             smoother = new SpectrumSmoother(escalation: 0.55, release: 0.12);
         }
 
+        /// <summary>
+        /// Gets or sets the frame currently displayed by the control.
+        /// </summary>
         public SpectrumFrame? SpectrumFrame
         {
             get => (SpectrumFrame?)GetValue(SpectrumFrameProperty);
@@ -34,6 +40,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 typeof(SpectrumControl),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSpectrumFrameChanged));
 
+        /// <summary>
+        /// Gets or sets the brush used for the control background.
+        /// </summary>
         public Brush BackgroundBrush
         {
             get => (Brush)GetValue(BackgroundBrushProperty);
@@ -47,6 +56,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 typeof(SpectrumControl),
                 new FrameworkPropertyMetadata(Brushes.Black, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>
+        /// Gets or sets the brush used for the grid.
+        /// </summary>
         public Brush GridBrush
         {
             get => (Brush)GetValue(GridBrushProperty);
@@ -60,6 +72,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 typeof(SpectrumControl),
                 new FrameworkPropertyMetadata(CreateFrozenBrush(40, 40, 40), FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>
+        /// Gets or sets the brush used for the spectrum line.
+        /// </summary>
         public Brush LineBrush
         {
             get => (Brush)GetValue(LineBrushProperty);
@@ -73,6 +88,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 typeof(SpectrumControl),
                 new FrameworkPropertyMetadata(CreateFrozenBrush(220, 220, 80), FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>
+        /// Gets or sets the smoothing factor used when the line rises.
+        /// </summary>
         public double RiseSmoothing
         {
             get => (double)GetValue(RiseSmoothingProperty);
@@ -86,6 +104,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 typeof(SpectrumControl),
                 new FrameworkPropertyMetadata(0.55, FrameworkPropertyMetadataOptions.AffectsRender, OnSmoothingChanged));
 
+        /// <summary>
+        /// Gets or sets the smoothing factor used when the line falls.
+        /// </summary>
         public double FallSmoothing
         {
             get => (double)GetValue(FallSmoothingProperty);
@@ -130,20 +151,13 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
 
             drawingContext.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, width, height));
 
-            var gridPen = CreatePen(GridBrush);
-            if (gridPen is not null)
+            if (CreatePen(GridBrush) is { } gridPen)
             {
                 gridRenderer.Draw(drawingContext, gridPen, width, height);
             }
 
             var frame = SpectrumFrame;
-            if (frame is null)
-            {
-                return;
-            }
-
-            var values = frame.PowerDbmValues;
-            if (values.Length == 0)
+            if (frame is null || frame.PowerDbmValues.Length == 0)
             {
                 return;
             }
@@ -151,7 +165,7 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
             smoother.EnsureWidth(width);
 
             var geometry = geometryBuilder.Build(
-                values,
+                frame.PowerDbmValues,
                 width,
                 height,
                 frame.MinimumPowerDbm,
@@ -159,13 +173,7 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 sampler,
                 smoother);
 
-            if (geometry is null)
-            {
-                return;
-            }
-
-            var linePen = CreatePen(LineBrush);
-            if (linePen is null)
+            if (geometry is null || CreatePen(LineBrush) is not { } linePen)
             {
                 return;
             }
@@ -175,8 +183,16 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
 
         private static double ClampSmoothing(double value)
         {
-            if (value < 0) return 0;
-            if (value > 0.999) return 0.999;
+            if (value < 0)
+            {
+                return 0;
+            }
+
+            if (value > 0.999)
+            {
+                return 0.999;
+            }
+
             return value;
         }
 

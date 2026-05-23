@@ -4,6 +4,9 @@ using System;
 
 namespace SpectrumWaterfallMonitor.Core.Generation
 {
+    /// <summary>
+    /// Produces synthetic <see cref="SpectrumFrame"/> instances for demos, experiments, or test data.
+    /// </summary>
     public class SpectrumGenerator
     {
         private readonly Random randomGenerator;
@@ -11,9 +14,19 @@ namespace SpectrumWaterfallMonitor.Core.Generation
         private double currentBasePowerDbm;
         private readonly PeakState[] peakStates;
 
+        /// <summary>
+        /// Gets the generated frequency step between adjacent bins, in MHz.
+        /// </summary>
         public double StepMhz => frequencyStepMhz;
+
+        /// <summary>
+        /// Gets the options used by this generator instance.
+        /// </summary>
         public SpectrumGeneratorOptions Options { get; }
 
+        /// <summary>
+        /// Initializes a new <see cref="SpectrumGenerator"/> instance.
+        /// </summary>
         public SpectrumGenerator(SpectrumGeneratorOptions options, int? randomSeed = null)
         {
             Options = options ?? throw new ArgumentNullException(nameof(options));
@@ -39,6 +52,9 @@ namespace SpectrumWaterfallMonitor.Core.Generation
             }
         }
 
+        /// <summary>
+        /// Generates the next frame.
+        /// </summary>
         public SpectrumFrame CreateNextFrame()
         {
             UpdatePeakDrift();
@@ -89,8 +105,16 @@ namespace SpectrumWaterfallMonitor.Core.Generation
 
         private static double Clamp(double value, double minimum, double maximum)
         {
-            if (value < minimum) return minimum;
-            if (value > maximum) return maximum;
+            if (value < minimum)
+            {
+                return minimum;
+            }
+
+            if (value > maximum)
+            {
+                return maximum;
+            }
+
             return value;
         }
 
@@ -132,19 +156,15 @@ namespace SpectrumWaterfallMonitor.Core.Generation
                     }
                     else
                     {
-                        var normalizedTransitionFactor = (absoluteOffsetMhz - innerRegionMhz) / (halfWidthMhz - innerRegionMhz);
-                        normalizedTransitionFactor = normalizedTransitionFactor * normalizedTransitionFactor * (3.0 - 2.0 * normalizedTransitionFactor);
-                        var attenuationDb = 50.0 * normalizedTransitionFactor;
-
-                        peakPowerDbm = peakState.CurrentPeakPowerDbm - attenuationDb;
+                        var transition = (absoluteOffsetMhz - innerRegionMhz) / (halfWidthMhz - innerRegionMhz);
+                        transition = transition * transition * (3.0 - 2.0 * transition);
+                        peakPowerDbm = peakState.CurrentPeakPowerDbm - (50.0 * transition);
                     }
                 }
                 else
                 {
                     var normalizedDistance = frequencyOffsetMhz / sigmaMhz;
-                    var attenuationDb = (normalizedDistance * normalizedDistance) * 10.0;
-
-                    peakPowerDbm = peakState.CurrentPeakPowerDbm - attenuationDb;
+                    peakPowerDbm = peakState.CurrentPeakPowerDbm - ((normalizedDistance * normalizedDistance) * 10.0);
                 }
 
                 if (peakPowerDbm > resultingPowerDbm)

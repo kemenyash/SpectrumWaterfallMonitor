@@ -1,12 +1,13 @@
 <Project>
   <PropertyGroup>
-    <Authors>Vlad</Authors>
-    <Company>SpectrumWaterfallMonitor</Company>
+    <Authors>Vlad Kemenyash</Authors>
+    <Company>Kemenyash</Company>
     <RepositoryUrl>https://github.com/kemenyash/SpectrumWaterfallMonitor</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageProjectUrl>https://github.com/kemenyash/SpectrumWaterfallMonitor</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>package-icon.png</PackageIcon>
     <PackageTags>spectrum;waterfall;wpf;rf;signal-processing</PackageTags>
     <Version>0.1.0</Version>
     <NoWarn>$(NoWarn);CS1591</NoWarn>

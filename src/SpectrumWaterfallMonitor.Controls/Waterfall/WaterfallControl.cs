@@ -8,6 +8,9 @@ using System.Windows.Media;
 
 namespace SpectrumWaterfallMonitor.Controls.Waterfall
 {
+    /// <summary>
+    /// Displays incoming spectrum frames as a scrolling waterfall.
+    /// </summary>
     public class WaterfallControl : FrameworkElement
     {
         private readonly WaterfallViewport viewport;
@@ -40,6 +43,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
             renderer = new WaterfallRenderer();
         }
 
+        /// <summary>
+        /// Gets or sets the current spectrum frame to render.
+        /// </summary>
         public SpectrumFrame? SpectrumFrame
         {
             get => (SpectrumFrame?)GetValue(SpectrumFrameProperty);
@@ -53,6 +59,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSpectrumFrameChanged));
 
+        /// <summary>
+        /// Gets or sets the number of rows kept in the waterfall history.
+        /// </summary>
         public int HistoryLineCount
         {
             get => (int)GetValue(HistoryLineCountProperty);
@@ -66,6 +75,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(256, FrameworkPropertyMetadataOptions.AffectsRender, OnHistoryLineCountChanged));
 
+        /// <summary>
+        /// Gets or sets the current horizontal zoom factor.
+        /// </summary>
         public double ZoomFactor
         {
             get => (double)GetValue(ZoomFactorProperty);
@@ -79,6 +91,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>
+        /// Gets or sets the current horizontal pan position.
+        /// </summary>
         public double PanX
         {
             get => (double)GetValue(PanXProperty);
@@ -92,6 +107,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>
+        /// Gets or sets the lower bound used when mapping power values to colors.
+        /// </summary>
         public double DisplayMinimumPowerDbm
         {
             get => (double)GetValue(DisplayMinimumPowerDbmProperty);
@@ -105,6 +123,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(-120.0, FrameworkPropertyMetadataOptions.AffectsRender, OnDisplaySettingsChanged));
 
+        /// <summary>
+        /// Gets or sets the upper bound used when mapping power values to colors.
+        /// </summary>
         public double DisplayMaximumPowerDbm
         {
             get => (double)GetValue(DisplayMaximumPowerDbmProperty);
@@ -118,6 +139,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(-20.0, FrameworkPropertyMetadataOptions.AffectsRender, OnDisplaySettingsChanged));
 
+        /// <summary>
+        /// Gets or sets the amount of dithering applied before color lookup.
+        /// </summary>
         public double DitherDb
         {
             get => (double)GetValue(DitherDbProperty);
@@ -131,6 +155,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(0.25, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>
+        /// Gets or sets the gamma correction used for color mapping.
+        /// </summary>
         public double Gamma
         {
             get => (double)GetValue(GammaProperty);
@@ -144,6 +171,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender, OnDisplaySettingsChanged));
 
+        /// <summary>
+        /// Resets zoom and pan to the default view.
+        /// </summary>
         public void ResetView()
         {
             viewport.Reset();
@@ -153,14 +183,10 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
         private static void OnHistoryLineCountChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
         {
-            if (dependencyObject is not WaterfallControl control)
+            if (dependencyObject is WaterfallControl control)
             {
-                return;
+                control.ResetBuffer();
             }
-
-            control.bitmapBuffer.Reset();
-            control.accumulator.Reset();
-            control.InvalidateVisual();
         }
 
         private static void OnSpectrumFrameChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
@@ -180,14 +206,10 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
         private static void OnDisplaySettingsChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
         {
-            if (dependencyObject is not WaterfallControl control)
+            if (dependencyObject is WaterfallControl control)
             {
-                return;
+                control.ResetBuffer();
             }
-
-            control.bitmapBuffer.Reset();
-            control.accumulator.Reset();
-            control.InvalidateVisual();
         }
 
         protected override void OnMouseWheel(MouseWheelEventArgs e)
@@ -206,14 +228,12 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
             ZoomFactor = viewport.Zoom;
             PanX = viewport.Pan;
-
             e.Handled = true;
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonDown(e);
-
             Focus();
 
             if (e.ClickCount >= 2)
@@ -271,15 +291,13 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
             EnsureBitmap();
 
-            var bitmap = bitmapBuffer.Bitmap;
-            if (bitmap is null)
+            if (bitmapBuffer.Bitmap is not { } bitmap)
             {
                 drawingContext.DrawRectangle(Brushes.Black, null, new Rect(0, 0, ActualWidth, ActualHeight));
                 return;
             }
 
             viewport.Set(ZoomFactor, PanX);
-
             renderer.Render(
                 drawingContext,
                 bitmap,
@@ -290,10 +308,16 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 viewport.Pan);
         }
 
+        private void ResetBuffer()
+        {
+            bitmapBuffer.Reset();
+            accumulator.Reset();
+            InvalidateVisual();
+        }
+
         private void EnsureBitmap()
         {
-            var frame = SpectrumFrame;
-            var binWidth = frame is null ? 0 : frame.PowerDbmValues.Length;
+            var binWidth = SpectrumFrame?.PowerDbmValues.Length ?? 0;
             var historyHeight = HistoryLineCount;
 
             if (binWidth <= 0 || historyHeight <= 0)
@@ -312,8 +336,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
         {
             EnsureBitmap();
 
-            var bitmap = bitmapBuffer.Bitmap;
-            if (bitmap is null)
+            if (bitmapBuffer.Bitmap is not { } bitmap)
             {
                 return;
             }
@@ -328,11 +351,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
             accumulator.SetTarget(outputHeight, HistoryLineCount);
 
             var minimum = DisplayMinimumPowerDbm;
-            var maximum = DisplayMaximumPowerDbm;
-            if (maximum <= minimum)
-            {
-                maximum = minimum + 1.0;
-            }
+            var maximum = Math.Max(minimum + 1.0, DisplayMaximumPowerDbm);
 
             var rowReady = accumulator.TryAccumulateMaxRow(
                 frame.PowerDbmValues,

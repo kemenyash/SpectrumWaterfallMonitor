@@ -1,11 +1,18 @@
 # SpectrumWaterfallMonitor.Wpf.Demo
 
-Demo application used to validate and evolve the `SpectrumWaterfallMonitor` package.
+This sample application is used to exercise the controls in realistic-looking scenarios while the package evolves.
 
-It includes ready-made generation scenarios:
-- radio ether
+## Included Scenarios
+
+- radio band simulation
 - noise only
 - single carrier
 - drifting carrier
 - wideband block
 - stress test
+
+## Run
+
+```bash
+dotnet run --project samples/SpectrumWaterfallMonitor.Wpf.Demo/SpectrumWaterfallMonitor.Wpf.Demo.csproj
+```

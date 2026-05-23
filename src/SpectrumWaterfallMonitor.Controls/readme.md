@@ -1,11 +1,63 @@
 # SpectrumWaterfallMonitor for WPF
 
-`SpectrumWaterfallMonitor` is a WPF package for rendering:
-- live spectrum
-- waterfall history
-- zoom/pan interaction for the waterfall view
+`SpectrumWaterfallMonitor` provides two lightweight WPF controls for spectrum-style visualizations:
 
-## Public API
+- `SpectrumControl` renders the current frame as a line graph
+- `WaterfallControl` renders frame history as a scrolling waterfall
+
+The package is meant to stay out of the way: your application owns the data source, and the controls only deal with presentation.
+
+## Installation
+
+```bash
+dotnet add package SpectrumWaterfallMonitor
+```
+
+## Quick Start
+
+```xml
+<Window
+    xmlns:spectrum="clr-namespace:SpectrumWaterfallMonitor.Controls.Spectrum;assembly=SpectrumWaterfallMonitor.Controls"
+    xmlns:waterfall="clr-namespace:SpectrumWaterfallMonitor.Controls.Waterfall;assembly=SpectrumWaterfallMonitor.Controls">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="2*" />
+            <RowDefinition Height="3*" />
+        </Grid.RowDefinitions>
+
+        <spectrum:SpectrumControl
+            SpectrumFrame="{Binding CurrentFrame}" />
+
+        <waterfall:WaterfallControl
+            Grid.Row="1"
+            HistoryLineCount="256"
+            SpectrumFrame="{Binding CurrentFrame}" />
+    </Grid>
+</Window>
+```
+
+`CurrentFrame` should be a `SpectrumWaterfallMonitor.Core.Models.SpectrumFrame` instance that your application updates over time.
+
+## Common Options
+
+`SpectrumControl`
+- `BackgroundBrush`
+- `GridBrush`
+- `LineBrush`
+- `RiseSmoothing`
+- `FallSmoothing`
+
+`WaterfallControl`
+- `HistoryLineCount`
+- `DisplayMinimumPowerDbm`
+- `DisplayMaximumPowerDbm`
+- `DitherDb`
+- `Gamma`
+- `ZoomFactor`
+- `PanX`
+
+## Included Types
 
 - `SpectrumWaterfallMonitor.Controls.Spectrum.SpectrumControl`
 - `SpectrumWaterfallMonitor.Controls.Waterfall.WaterfallControl`
@@ -14,29 +66,7 @@
 - `SpectrumWaterfallMonitor.Core.Generation.SpectrumGeneratorOptions`
 - `SpectrumWaterfallMonitor.Core.Generation.SpectrumPeakOptions`
 
-## Basic Usage
+## Notes
 
-```xml
-<Window
-    xmlns:spectrum="clr-namespace:SpectrumWaterfallMonitor.Controls.Spectrum;assembly=SpectrumWaterfallMonitor.Controls"
-    xmlns:waterfall="clr-namespace:SpectrumWaterfallMonitor.Controls.Waterfall;assembly=SpectrumWaterfallMonitor.Controls">
-
-    <spectrum:SpectrumControl
-        BackgroundBrush="Black"
-        GridBrush="#282828"
-        LineBrush="#DCDC50"
-        FallSmoothing="0.12"
-        RiseSmoothing="0.55"
-        SpectrumFrame="{Binding CurrentFrame}" />
-
-    <waterfall:WaterfallControl
-        DitherDb="0.25"
-        DisplayMaximumPowerDbm="-20"
-        DisplayMinimumPowerDbm="-120"
-        Gamma="1.0"
-        HistoryLineCount="{Binding HistoryLineCount}"
-        SpectrumFrame="{Binding CurrentFrame}" />
-</Window>
-```
-
-The controls expect the host application to keep updating `SpectrumFrame` with new spectrum data.
+- `SpectrumWaterfallMonitor.Core` ships inside the package as an implementation dependency.
+- The demo project in this repository is a good reference if you want to wire the controls to a timer-driven or simulated source first.

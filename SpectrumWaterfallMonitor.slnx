@@ -5,4 +5,5 @@
   <Project Path="src/SpectrumWaterfallMonitor.Controls/SpectrumWaterfallMonitor.Controls.csproj" Id="6aeb9361-8abb-47e6-b667-4a2787603c0e" />
   <Project Path="src/SpectrumWaterfallMonitor.Core/SpectrumWaterfallMonitor.Core.csproj" />
   <Project Path="samples/SpectrumWaterfallMonitor.Wpf.Demo/SpectrumWaterfallMonitor.Wpf.Demo.csproj" />
+  <Project Path="tests/SpectrumWaterfallMonitor.Core.Tests/SpectrumWaterfallMonitor.Core.Tests.csproj" />
 </Solution>
