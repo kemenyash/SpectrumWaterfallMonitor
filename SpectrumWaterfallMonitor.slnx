@@ -2,7 +2,7 @@
   <Folder Name="/Solution Items/">
     <File Path="readme.md" />
   </Folder>
-  <Project Path="SpectrumWaterfallMonitor.Controls/SpectrumWaterfallMonitor.Controls.csproj" Id="6aeb9361-8abb-47e6-b667-4a2787603c0e" />
-  <Project Path="SpectrumWaterfallMonitor.Core/SpectrumWaterfallMonitor.Core.csproj" />
-  <Project Path="SpectrumWaterfallMonitor.Wpf/SpectrumWaterfallMonitor.Wpf.csproj" />
+  <Project Path="src/SpectrumWaterfallMonitor.Controls/SpectrumWaterfallMonitor.Controls.csproj" Id="6aeb9361-8abb-47e6-b667-4a2787603c0e" />
+  <Project Path="src/SpectrumWaterfallMonitor.Core/SpectrumWaterfallMonitor.Core.csproj" />
+  <Project Path="samples/SpectrumWaterfallMonitor.Wpf.Demo/SpectrumWaterfallMonitor.Wpf.Demo.csproj" />
 </Solution>

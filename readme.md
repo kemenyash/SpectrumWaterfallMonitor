@@ -1,28 +1,34 @@
 # SpectrumWaterfallMonitor
 
-WPF-застосунок для візуалізації спектра радіосигналів у реальному часі
-з підтримкою класичного спектра та водоспада, який відображає історичні дані
+NuGet-пакет і demo-проєкт для відображення спектра та waterfall у WPF.
 
-Проєкт має наступну структуру:
-- Core - бізнес-логіка, генерація та моделі
-- Controls - WPF-контроли
-- Wpf - UI, MVVM, моки для відображення
+## Структура
 
-## Структура проєкту
-
-```
-SpectrumWaterfallMonitor
-├── SpectrumWaterfallMonitor.Core
-├── SpectrumWaterfallMonitor.Controls
-├── SpectrumWaterfallMonitor.Wpf
-└── README.md
+```text
+SpectrumWaterfallMonitor/
+├── src/
+│   ├── SpectrumWaterfallMonitor.Controls/
+│   └── SpectrumWaterfallMonitor.Core/
+├── samples/
+│   └── SpectrumWaterfallMonitor.Wpf.Demo/
+├── Directory.Build.props
+├── SpectrumWaterfallMonitor.slnx
+└── readme.md
 ```
 
-## Документація модулів
+## Проєкти
 
-- [SpectrumWaterfallMonitor.Core/README.md](https://github.com/kemenyash/SpectrumWaterfallMonitor/blob/master/SpectrumWaterfallMonitor.Core/readme.md)
+- `src/SpectrumWaterfallMonitor.Controls` — основний продукт і єдиний NuGet-пакет `SpectrumWaterfallMonitor`
+- `src/SpectrumWaterfallMonitor.Core` — технічна залежність для моделей і генерації спектральних кадрів
+- `samples/SpectrumWaterfallMonitor.Wpf.Demo` — demo-застосунок з готовими сценаріями: noise-only, single carrier, drifting carrier, wideband block, radio ether, stress test
 
-- [SpectrumWaterfallMonitor.Controls/README.md](https://github.com/kemenyash/SpectrumWaterfallMonitor/blob/master/SpectrumWaterfallMonitor.Controls/readme.md)
+## Збірка
 
-- [SpectrumWaterfallMonitor.Wpf/README.md](https://github.com/kemenyash/SpectrumWaterfallMonitor/blob/master/SpectrumWaterfallMonitor.Wpf/readme.md)
+```bash
+dotnet build SpectrumWaterfallMonitor.slnx -c Release
+dotnet pack src/SpectrumWaterfallMonitor.Controls/SpectrumWaterfallMonitor.Controls.csproj -c Release
+```
 
+Готовий пакет буде в:
+
+`src/SpectrumWaterfallMonitor.Controls/bin/Release/SpectrumWaterfallMonitor.0.1.0.nupkg`
