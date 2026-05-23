@@ -35,18 +35,6 @@ The package exposes two controls:
 
 Both controls consume `SpectrumFrame` instances supplied by your application.
 
-## Build
-
-```bash
-dotnet restore SpectrumWaterfallMonitor.slnx
-dotnet build SpectrumWaterfallMonitor.slnx -c Release
-dotnet test tests/SpectrumWaterfallMonitor.Core.Tests/SpectrumWaterfallMonitor.Core.Tests.csproj -c Release
-dotnet pack src/SpectrumWaterfallMonitor.Controls/SpectrumWaterfallMonitor.Controls.csproj -c Release
-```
-
-The package is produced at:
-
-`src/SpectrumWaterfallMonitor.Controls/bin/Release/SpectrumWaterfallMonitor.0.1.0.nupkg`
 
 ## Demo
 
@@ -58,9 +46,3 @@ The sample app lives in `samples/SpectrumWaterfallMonitor.Wpf.Demo` and includes
 - drifting carrier
 - wideband block
 - stress test
-
-## Publishing
-
-```bash
-dotnet nuget push src/SpectrumWaterfallMonitor.Controls/bin/Release/SpectrumWaterfallMonitor.0.1.0.nupkg --api-key <YOUR_NUGET_API_KEY> --source https://api.nuget.org/v3/index.json
-```
