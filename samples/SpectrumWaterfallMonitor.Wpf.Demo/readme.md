@@ -1,8 +1,8 @@
 # SpectrumWaterfallMonitor.Wpf.Demo
 
-Demo-застосунок для перевірки й розвитку пакета `SpectrumWaterfallMonitor`.
+Demo application used to validate and evolve the `SpectrumWaterfallMonitor` package.
 
-Містить готові сценарії генерації:
+It includes ready-made generation scenarios:
 - radio ether
 - noise only
 - single carrier

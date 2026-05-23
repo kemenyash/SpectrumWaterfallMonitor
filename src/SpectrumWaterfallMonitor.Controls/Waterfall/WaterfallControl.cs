@@ -1,4 +1,4 @@
-﻿using SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure;
+using SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure;
 using SpectrumWaterfallMonitor.Core.Models;
 using SpectrumWaterfallMonitor.Core.Rendering;
 using System;
@@ -12,19 +12,11 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
     {
         private readonly WaterfallViewport viewport;
         private readonly WaterfallDragController dragController;
-
         private readonly WaterfallBitmapBuffer bitmapBuffer;
         private readonly SpectrumRowAccumulator accumulator;
         private readonly WaterfallRowWriter rowWriter;
         private readonly WaterfallRenderer renderer;
-
         private readonly Random randomSource;
-
-        private double displayMinimumPowerDbm;
-        private double displayMaximumPowerDbm;
-
-        private double ditherDb;
-        private double gamma;
 
         private GradientLookup gradientLookup;
 
@@ -37,19 +29,11 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
             RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
 
-            displayMinimumPowerDbm = -120;
-            displayMaximumPowerDbm = -20;
-
-            ditherDb = 0.25;
-            gamma = 1.0;
-
             gradientLookup = GradientLookupFactory.CreateDefault(1024);
 
             randomSource = new Random();
-
             viewport = new WaterfallViewport();
             dragController = new WaterfallDragController(viewport);
-
             bitmapBuffer = new WaterfallBitmapBuffer();
             accumulator = new SpectrumRowAccumulator();
             rowWriter = new WaterfallRowWriter(randomSource);
@@ -80,7 +64,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 nameof(HistoryLineCount),
                 typeof(int),
                 typeof(WaterfallControl),
-                new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender, OnHistoryLineCountChanged));
+                new FrameworkPropertyMetadata(256, FrameworkPropertyMetadataOptions.AffectsRender, OnHistoryLineCountChanged));
 
         public double ZoomFactor
         {
@@ -108,6 +92,65 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        public double DisplayMinimumPowerDbm
+        {
+            get => (double)GetValue(DisplayMinimumPowerDbmProperty);
+            set => SetValue(DisplayMinimumPowerDbmProperty, value);
+        }
+
+        public static readonly DependencyProperty DisplayMinimumPowerDbmProperty =
+            DependencyProperty.Register(
+                nameof(DisplayMinimumPowerDbm),
+                typeof(double),
+                typeof(WaterfallControl),
+                new FrameworkPropertyMetadata(-120.0, FrameworkPropertyMetadataOptions.AffectsRender, OnDisplaySettingsChanged));
+
+        public double DisplayMaximumPowerDbm
+        {
+            get => (double)GetValue(DisplayMaximumPowerDbmProperty);
+            set => SetValue(DisplayMaximumPowerDbmProperty, value);
+        }
+
+        public static readonly DependencyProperty DisplayMaximumPowerDbmProperty =
+            DependencyProperty.Register(
+                nameof(DisplayMaximumPowerDbm),
+                typeof(double),
+                typeof(WaterfallControl),
+                new FrameworkPropertyMetadata(-20.0, FrameworkPropertyMetadataOptions.AffectsRender, OnDisplaySettingsChanged));
+
+        public double DitherDb
+        {
+            get => (double)GetValue(DitherDbProperty);
+            set => SetValue(DitherDbProperty, value);
+        }
+
+        public static readonly DependencyProperty DitherDbProperty =
+            DependencyProperty.Register(
+                nameof(DitherDb),
+                typeof(double),
+                typeof(WaterfallControl),
+                new FrameworkPropertyMetadata(0.25, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public double Gamma
+        {
+            get => (double)GetValue(GammaProperty);
+            set => SetValue(GammaProperty, value);
+        }
+
+        public static readonly DependencyProperty GammaProperty =
+            DependencyProperty.Register(
+                nameof(Gamma),
+                typeof(double),
+                typeof(WaterfallControl),
+                new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender, OnDisplaySettingsChanged));
+
+        public void ResetView()
+        {
+            viewport.Reset();
+            ZoomFactor = viewport.Zoom;
+            PanX = viewport.Pan;
+        }
+
         private static void OnHistoryLineCountChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
         {
             if (dependencyObject is not WaterfallControl control)
@@ -127,13 +170,23 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 return;
             }
 
-            var frame = e.NewValue as SpectrumFrame;
-            if (frame is null)
+            if (e.NewValue is SpectrumFrame frame)
+            {
+                control.HandleFrame(frame);
+            }
+
+            control.InvalidateVisual();
+        }
+
+        private static void OnDisplaySettingsChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+        {
+            if (dependencyObject is not WaterfallControl control)
             {
                 return;
             }
 
-            control.HandleFrame(frame);
+            control.bitmapBuffer.Reset();
+            control.accumulator.Reset();
             control.InvalidateVisual();
         }
 
@@ -165,16 +218,12 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
             if (e.ClickCount >= 2)
             {
-                viewport.Reset();
-                ZoomFactor = viewport.Zoom;
-                PanX = viewport.Pan;
-
+                ResetView();
                 e.Handled = true;
                 return;
             }
 
             viewport.Set(ZoomFactor, PanX);
-
             dragController.BeginDrag(this, e);
             e.Handled = true;
         }
@@ -271,7 +320,6 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
             var outputWidth = bitmap.PixelWidth;
             var outputHeight = bitmap.PixelHeight;
-
             if (outputWidth <= 0 || outputHeight <= 0)
             {
                 return;
@@ -279,11 +327,18 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
             accumulator.SetTarget(outputHeight, HistoryLineCount);
 
+            var minimum = DisplayMinimumPowerDbm;
+            var maximum = DisplayMaximumPowerDbm;
+            if (maximum <= minimum)
+            {
+                maximum = minimum + 1.0;
+            }
+
             var rowReady = accumulator.TryAccumulateMaxRow(
                 frame.PowerDbmValues,
                 outputWidth,
-                displayMinimumPowerDbm,
-                displayMaximumPowerDbm,
+                minimum,
+                maximum,
                 out var row);
 
             if (!rowReady)
@@ -295,10 +350,10 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 bitmapBuffer,
                 bitmap,
                 row,
-                displayMinimumPowerDbm,
-                displayMaximumPowerDbm,
-                ditherDb,
-                gamma,
+                minimum,
+                maximum,
+                Math.Max(0.0, DitherDb),
+                Gamma <= 0 ? 1.0 : Gamma,
                 gradientLookup);
         }
     }

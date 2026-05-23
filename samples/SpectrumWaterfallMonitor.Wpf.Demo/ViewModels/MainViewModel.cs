@@ -85,12 +85,12 @@ namespace SpectrumWaterfallMonitor.Wpf.Demo.ViewModels
 
             Presets =
             [
-                new PresetItem("Радіоефір (90–110 МГц, 20 Гц)", SpectrumGeneratorPresets.RadioEther_90To110MHz_20Hz),
-                new PresetItem("Тільки шум (90–110 МГц, 20 Гц)", SpectrumGeneratorPresets.NoiseOnly_90To110MHz_20Hz),
-                new PresetItem("Один несучий сигнал (90–110 МГц, 20 Гц)", SpectrumGeneratorPresets.SingleCarrier_90To110MHz_20Hz),
-                new PresetItem("Дрейфуючий сигнал (90–110 МГц, 20 Гц)", SpectrumGeneratorPresets.DriftingCarrier_90To110MHz_20Hz),
-                new PresetItem("Широкосмуговий блок (90–110 МГц, 20 Гц)", SpectrumGeneratorPresets.WidebandBlock_90To110MHz_20Hz),
-                new PresetItem("Стрес-тест (90–110 МГц, 20 Гц)", SpectrumGeneratorPresets.StressTest_90To110MHz_20Hz),
+                new PresetItem("Radio Ether (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.RadioEther_90To110MHz_20Hz),
+                new PresetItem("Noise Only (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.NoiseOnly_90To110MHz_20Hz),
+                new PresetItem("Single Carrier (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.SingleCarrier_90To110MHz_20Hz),
+                new PresetItem("Drifting Carrier (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.DriftingCarrier_90To110MHz_20Hz),
+                new PresetItem("Wideband Block (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.WidebandBlock_90To110MHz_20Hz),
+                new PresetItem("Stress Test (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.StressTest_90To110MHz_20Hz),
             ];
 
             SelectedPreset = Presets[0];

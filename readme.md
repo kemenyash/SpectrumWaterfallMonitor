@@ -1,8 +1,8 @@
 # SpectrumWaterfallMonitor
 
-NuGet-пакет і demo-проєкт для відображення спектра та waterfall у WPF.
+NuGet package and demo project for rendering spectrum and waterfall visualizations in WPF.
 
-## Структура
+## Structure
 
 ```text
 SpectrumWaterfallMonitor/
@@ -16,19 +16,19 @@ SpectrumWaterfallMonitor/
 └── readme.md
 ```
 
-## Проєкти
+## Projects
 
-- `src/SpectrumWaterfallMonitor.Controls` — основний продукт і єдиний NuGet-пакет `SpectrumWaterfallMonitor`
-- `src/SpectrumWaterfallMonitor.Core` — технічна залежність для моделей і генерації спектральних кадрів
-- `samples/SpectrumWaterfallMonitor.Wpf.Demo` — demo-застосунок з готовими сценаріями: noise-only, single carrier, drifting carrier, wideband block, radio ether, stress test
+- `src/SpectrumWaterfallMonitor.Controls` - the main product and the only published NuGet package, `SpectrumWaterfallMonitor`
+- `src/SpectrumWaterfallMonitor.Core` - a technical dependency for shared models and spectrum frame generation
+- `samples/SpectrumWaterfallMonitor.Wpf.Demo` - a demo application with ready-made scenarios: noise-only, single carrier, drifting carrier, wideband block, radio ether, and stress test
 
-## Збірка
+## Build
 
 ```bash
 dotnet build SpectrumWaterfallMonitor.slnx -c Release
 dotnet pack src/SpectrumWaterfallMonitor.Controls/SpectrumWaterfallMonitor.Controls.csproj -c Release
 ```
 
-Готовий пакет буде в:
+The generated package will be available at:
 
 `src/SpectrumWaterfallMonitor.Controls/bin/Release/SpectrumWaterfallMonitor.0.1.0.nupkg`

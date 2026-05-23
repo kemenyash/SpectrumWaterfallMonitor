@@ -7,7 +7,7 @@
         xmlns:spectrum="clr-namespace:SpectrumWaterfallMonitor.Controls.Spectrum;assembly=SpectrumWaterfallMonitor.Controls"
         xmlns:viewModels="clr-namespace:SpectrumWaterfallMonitor.Wpf.Demo.ViewModels"
         xmlns:local="clr-namespace:SpectrumWaterfallMonitor.Wpf.Demo"
-        Title="Spectrum and Waterfall monitor"
+        Title="Spectrum and Waterfall Monitor"
         Width="950"
         Height="650"
         WindowStartupLocation="CenterScreen"
@@ -24,8 +24,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <Button Content="Старт" Width="90" Margin="0,0,8,0" Command="{Binding StartCommand}" />
-            <Button Content="Стоп" Width="90" Command="{Binding StopCommand}" />
+            <Button Content="Start" Width="90" Margin="0,0,8,0" Command="{Binding StartCommand}" />
+            <Button Content="Stop" Width="90" Command="{Binding StopCommand}" />
 
             <TextBlock Margin="12,0,6,0" VerticalAlignment="Center" Foreground="White" Text="Preset:" />
             <ComboBox Width="320"

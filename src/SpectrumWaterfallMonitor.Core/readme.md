@@ -1,10 +1,10 @@
 # SpectrumWaterfallMonitor.Core
 
-Внутрішня support-бібліотека для `SpectrumWaterfallMonitor`.
+Internal support library for `SpectrumWaterfallMonitor`.
 
-Містить:
+It contains:
 - `SpectrumFrame`
-- генерацію спектральних кадрів
-- внутрішні типи рендерингу, які використовує `SpectrumWaterfallMonitor.Controls`
+- spectrum frame generation
+- internal rendering types used by `SpectrumWaterfallMonitor.Controls`
 
-Як продукт окремо не публікується; використовується як технічна залежність головного пакета.
+It is not published as a standalone product and is intended to serve as a technical dependency of the main package.
