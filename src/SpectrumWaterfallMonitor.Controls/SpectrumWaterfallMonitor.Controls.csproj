@@ -9,7 +9,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>SpectrumWaterfallMonitor</PackageId>
     <Title>SpectrumWaterfallMonitor for WPF</Title>
-    <Description>Reusable WPF spectrum and waterfall controls for real-time radio signal visualization.</Description>
+    <Description>High-throughput spectrum and waterfall controls for WPF. Add a bindable live I/Q workspace with synchronized zoom, Zoom FFT, time-aligned history, and capture replay, or render your own spectrum frames with standalone controls.</Description>
+    <PackageTags>wpf;spectrum;waterfall;spectrogram;fft;zoom-fft;iq;sdr;signal-processing;real-time</PackageTags>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeProjectReferenceBuildOutput</TargetsForTfmSpecificBuildOutput>
@@ -28,8 +29,6 @@
   <Target Name="IncludeProjectReferenceBuildOutput" DependsOnTargets="ResolveReferences">
     <ItemGroup>
       <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
-      <BuildOutputInPackage Include="..\SpectrumWaterfallMonitor.Core\bin\$(Configuration)\$(TargetFramework)\SpectrumWaterfallMonitor.Core.xml"
-                            Condition="Exists('..\SpectrumWaterfallMonitor.Core\bin\$(Configuration)\$(TargetFramework)\SpectrumWaterfallMonitor.Core.xml')" />
     </ItemGroup>
   </Target>
 </Project>

@@ -1,5 +1,4 @@
 using SpectrumWaterfallMonitor.Core.Models;
-using SpectrumWaterfallMonitor.Core.Rendering;
 using System;
 
 namespace SpectrumWaterfallMonitor.Core.Generation

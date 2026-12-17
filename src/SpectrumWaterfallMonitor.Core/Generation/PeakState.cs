@@ -1,7 +1,6 @@
-using SpectrumWaterfallMonitor.Core.Generation;
 using System;
 
-namespace SpectrumWaterfallMonitor.Core.Rendering
+namespace SpectrumWaterfallMonitor.Core.Generation
 {
     internal sealed class PeakState
     {

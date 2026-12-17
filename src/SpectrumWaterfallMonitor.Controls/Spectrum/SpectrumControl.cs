@@ -15,6 +15,8 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
         private readonly SpectrumGridRenderer gridRenderer;
         private readonly SpectrumSampler sampler;
         private readonly SpectrumGeometryBuilder geometryBuilder;
+        private Pen? gridPen;
+        private Pen? linePen;
 
         public SpectrumControl()
         {
@@ -38,7 +40,19 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 nameof(SpectrumFrame),
                 typeof(SpectrumFrame),
                 typeof(SpectrumControl),
-                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSpectrumFrameChanged));
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        /// <summary>Gets or sets the visible frequency range. Null displays the whole frame.</summary>
+        public FrequencyRange? VisibleFrequencyRange
+        {
+            get => (FrequencyRange?)GetValue(VisibleFrequencyRangeProperty);
+            set => SetValue(VisibleFrequencyRangeProperty, value);
+        }
+
+        public static readonly DependencyProperty VisibleFrequencyRangeProperty =
+            DependencyProperty.Register(nameof(VisibleFrequencyRange), typeof(FrequencyRange),
+                typeof(SpectrumControl), new FrameworkPropertyMetadata(null,
+                    FrameworkPropertyMetadataOptions.AffectsRender, OnSmoothingChanged));
 
         /// <summary>
         /// Gets or sets the brush used for the control background.
@@ -120,14 +134,6 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 typeof(SpectrumControl),
                 new FrameworkPropertyMetadata(0.12, FrameworkPropertyMetadataOptions.AffectsRender, OnSmoothingChanged));
 
-        private static void OnSpectrumFrameChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
-        {
-            if (dependencyObject is SpectrumControl control)
-            {
-                control.InvalidateVisual();
-            }
-        }
-
         private static void OnSmoothingChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
         {
             if (dependencyObject is not SpectrumControl control)
@@ -138,8 +144,6 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
             control.smoother = new SpectrumSmoother(
                 ClampSmoothing(control.RiseSmoothing),
                 ClampSmoothing(control.FallSmoothing));
-
-            control.InvalidateVisual();
         }
 
         protected override void OnRender(DrawingContext drawingContext)
@@ -151,13 +155,20 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
 
             drawingContext.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, width, height));
 
-            if (CreatePen(GridBrush) is { } gridPen)
+            gridPen = GetPen(GridBrush, gridPen);
+            if (gridPen is not null)
             {
                 gridRenderer.Draw(drawingContext, gridPen, width, height);
             }
 
             var frame = SpectrumFrame;
             if (frame is null || frame.PowerDbmValues.Length == 0)
+            {
+                return;
+            }
+
+            if (!FrequencyViewport.TryResolve(VisibleFrequencyRange, frame.FrequencyStartMhz,
+                frame.FrequencyEndMhz, out var start, out var end))
             {
                 return;
             }
@@ -171,14 +182,18 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
                 frame.MinimumPowerDbm,
                 frame.MaximumPowerDbm,
                 sampler,
-                smoother);
+                smoother, start, end);
 
-            if (geometry is null || CreatePen(LineBrush) is not { } linePen)
+            if (geometry is null)
             {
                 return;
             }
 
-            drawingContext.DrawGeometry(null, linePen, geometry);
+            linePen = GetPen(LineBrush, linePen);
+            if (linePen is not null)
+            {
+                drawingContext.DrawGeometry(null, linePen, geometry);
+            }
         }
 
         private static double ClampSmoothing(double value)
@@ -196,15 +211,20 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum
             return value;
         }
 
-        private static Pen? CreatePen(Brush brush)
+        private static Pen? GetPen(Brush? brush, Pen? cachedPen)
         {
             if (brush is null)
             {
                 return null;
             }
 
+            if (cachedPen is not null && ReferenceEquals(cachedPen.Brush, brush))
+            {
+                return cachedPen;
+            }
+
             var pen = new Pen(brush, 1);
-            if (pen.CanFreeze)
+            if (brush.IsFrozen)
             {
                 pen.Freeze();
             }

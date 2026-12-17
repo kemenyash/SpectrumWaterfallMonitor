@@ -12,7 +12,9 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum.Infrastructure
             double minimum,
             double maximum,
             SpectrumSampler sampler,
-            SpectrumSmoother smoother)
+            SpectrumSmoother smoother,
+            double start,
+            double end)
         {
             if (width <= 0 || height <= 0)
             {
@@ -36,7 +38,7 @@ namespace SpectrumWaterfallMonitor.Controls.Spectrum.Infrastructure
             {
                 for (var x = 0; x < width; x++)
                 {
-                    var maxInRange = sampler.SampleMax(values, x, width, minimum);
+                    var maxInRange = sampler.SampleMax(values, x, width, minimum, start, end);
                     var smoothed = smoother.Apply(x, maxInRange);
 
                     var normalized = (smoothed - minimum) / range;

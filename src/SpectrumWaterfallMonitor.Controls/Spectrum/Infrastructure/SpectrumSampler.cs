@@ -2,7 +2,7 @@
 {
     internal sealed class SpectrumSampler
     {
-        public double SampleMax(double[] values, int x, int width, double minimum)
+        public double SampleMax(double[] values, int x, int width, double minimum, double start, double end)
         {
             if (values.Length == 0)
             {
@@ -14,8 +14,14 @@
                 return minimum;
             }
 
-            var fromIndex = (int)((long)x * values.Length / width);
-            var toIndex = (int)((long)(x + 1) * values.Length / width);
+            var fullRange = start == 0 && end == 1;
+            var span = end - start;
+            var fromIndex = fullRange
+                ? (int)((long)x * values.Length / width)
+                : (int)((start + span * x / width) * values.Length);
+            var toIndex = fullRange
+                ? (int)((long)(x + 1) * values.Length / width)
+                : (int)((start + span * (x + 1) / width) * values.Length);
 
             if (fromIndex < 0)
             {

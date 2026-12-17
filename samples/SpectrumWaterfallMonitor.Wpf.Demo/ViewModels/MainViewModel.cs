@@ -1,36 +1,50 @@
+using SpectrumWaterfallMonitor.Controls.Inspection;
 using SpectrumWaterfallMonitor.Core.Generation;
 using SpectrumWaterfallMonitor.Core.Models;
 using SpectrumWaterfallMonitor.Wpf.Demo.DemoData;
 using SpectrumWaterfallMonitor.Wpf.Demo.Infrastructure;
 using SpectrumWaterfallMonitor.Wpf.Demo.Models;
 using System;
-using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Threading;
+using System.Windows.Media;
 
 namespace SpectrumWaterfallMonitor.Wpf.Demo.ViewModels
 {
     public sealed class MainViewModel : ViewModelBase
     {
-        private SpectrumGeneratorOptions generationOptions = null!;
-        private SpectrumGenerator generator = null!;
-        private readonly DispatcherTimer timer;
+        private static readonly TimeSpan WaterfallRowDuration = TimeSpan.FromMilliseconds(50);
+        private SpectrumGeneratorOptions generationOptions;
+        private PeriodicTimer? producerTimer;
+        private TimedSpectrumFrameBuffer frameBuffer = new(WaterfallRowDuration, maximumWaterfallBins: 2048);
 
         private bool isRunning;
-        private SpectrumFrame currentFrame = null!;
-        private ObservableCollection<PresetItem> presets = null!;
-        private PresetItem selectedPreset = null!;
-        private int historyLineCount;
+        private SpectrumFrame currentFrame;
+        private TimedWaterfallBatch? waterfallBatch;
+        private string loadSummary = string.Empty;
+        private long measurementStart;
+        private long previousUpdate;
+        private int receivedFrames;
+        private int displayedFrames;
+        private double longestUpdateGap;
+        private PresetItem selectedPreset;
+        private int historyLineCount = 200;
+        private bool inspectBand;
+        private double centerMhz = 100;
+        private double spanMhz = 2;
 
         public MainViewModel()
         {
             StartCommand = new RelayCommand(Start, CanStart);
             StopCommand = new RelayCommand(Stop, CanStop);
 
-            timer = new DispatcherTimer(DispatcherPriority.Render);
-            timer.Tick += OnTimerTick;
-
-            Initialize();
+            Presets = PresetCatalog.Create();
+            selectedPreset = Presets[0];
+            generationOptions = selectedPreset.Factory();
+            currentFrame = CreateInitialFrame(generationOptions);
         }
 
         public bool IsRunning
@@ -51,11 +65,19 @@ namespace SpectrumWaterfallMonitor.Wpf.Demo.ViewModels
             private set => SetProperty(ref currentFrame, value);
         }
 
-        public ObservableCollection<PresetItem> Presets
+        public TimedWaterfallBatch? WaterfallBatch
         {
-            get => presets;
-            private set => SetProperty(ref presets, value);
+            get => waterfallBatch;
+            private set => SetProperty(ref waterfallBatch, value);
         }
+
+        public string LoadSummary
+        {
+            get => loadSummary;
+            private set => SetProperty(ref loadSummary, value);
+        }
+
+        public IReadOnlyList<PresetItem> Presets { get; }
 
         public PresetItem SelectedPreset
         {
@@ -77,49 +99,131 @@ namespace SpectrumWaterfallMonitor.Wpf.Demo.ViewModels
 
         public ICommand StartCommand { get; }
         public ICommand StopCommand { get; }
+        public IqSampleSource LiveIqSource { get; } = new SyntheticIqSource();
 
-        private void Initialize()
+        public bool InspectBand
         {
-            IsRunning = false;
-            HistoryLineCount = 200;
-
-            Presets =
-            [
-                new PresetItem("Radio Ether (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.RadioEther_90To110MHz_20Hz),
-                new PresetItem("Noise Only (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.NoiseOnly_90To110MHz_20Hz),
-                new PresetItem("Single Carrier (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.SingleCarrier_90To110MHz_20Hz),
-                new PresetItem("Drifting Carrier (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.DriftingCarrier_90To110MHz_20Hz),
-                new PresetItem("Wideband Block (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.WidebandBlock_90To110MHz_20Hz),
-                new PresetItem("Stress Test (90-110 MHz, 20 Hz)", SpectrumGeneratorPresets.StressTest_90To110MHz_20Hz),
-            ];
-
-            SelectedPreset = Presets[0];
+            get => inspectBand;
+            set
+            {
+                if (SetProperty(ref inspectBand, value))
+                {
+                    RaisePropertyChanged(nameof(VisibleFrequencyRange));
+                }
+            }
         }
+
+        public double CenterMhz
+        {
+            get => centerMhz;
+            set
+            {
+                if (SetProperty(ref centerMhz, value))
+                {
+                    RaisePropertyChanged(nameof(VisibleFrequencyRange));
+                }
+            }
+        }
+
+        public double SpanMhz
+        {
+            get => spanMhz;
+            set
+            {
+                if (SetProperty(ref spanMhz, value))
+                {
+                    RaisePropertyChanged(nameof(VisibleFrequencyRange));
+                }
+            }
+        }
+
+        public FrequencyRange? VisibleFrequencyRange =>
+            inspectBand ? new FrequencyRange(centerMhz - spanMhz / 2, centerMhz + spanMhz / 2) : null;
 
         private void Start()
         {
+            frameBuffer = new TimedSpectrumFrameBuffer(WaterfallRowDuration, maximumWaterfallBins: 2048);
+            WaterfallBatch = null;
+            var source = new SpectrumGenerator(generationOptions);
+            var buffer = frameBuffer;
+            var rate = generationOptions.UpdateRateHz;
+            var cadence = new PeriodicTimer(TimeSpan.FromMilliseconds(8));
+            producerTimer = cadence;
+            _ = Task.Run(async () =>
+            {
+                var origin = Stopwatch.GetTimestamp();
+                var previousWake = origin;
+                var pendingFrames = 0.0;
+                while (await cadence.WaitForNextTickAsync().ConfigureAwait(false))
+                {
+                    var now = Stopwatch.GetTimestamp();
+                    pendingFrames += Math.Min(0.05, Stopwatch.GetElapsedTime(previousWake, now).TotalSeconds) * rate;
+                    previousWake = now;
+                    var count = (int)pendingFrames;
+                    pendingFrames -= count;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var timestamp = Stopwatch.GetElapsedTime(origin, now) -
+                            TimeSpan.FromSeconds((count - 1 - i + pendingFrames) / rate);
+                        buffer.Add(source.CreateNextFrame(), timestamp);
+                    }
+                }
+            });
+
+            measurementStart = Stopwatch.GetTimestamp();
+            previousUpdate = 0;
+            receivedFrames = 0;
+            displayedFrames = 0;
+            longestUpdateGap = 0;
+            LoadSummary = string.Empty;
             IsRunning = true;
-            timer.Start();
+            CompositionTarget.Rendering += OnRendering;
         }
 
-        private void Stop()
+        internal void Stop()
         {
             IsRunning = false;
-            timer.Stop();
+            CompositionTarget.Rendering -= OnRendering;
+            producerTimer?.Dispose();
+            producerTimer = null;
         }
 
         private bool CanStart() => !IsRunning;
 
         private bool CanStop() => IsRunning;
 
-        private void OnTimerTick(object? sender, EventArgs e)
+        private void OnRendering(object? sender, EventArgs e)
         {
-            if (!IsRunning)
+            frameBuffer.Drain(out var spectrum, out var waterfall, out var count);
+            if (waterfall is not null)
+            {
+                WaterfallBatch = waterfall;
+            }
+            if (spectrum is null)
             {
                 return;
             }
 
-            CurrentFrame = generator.CreateNextFrame();
+            CurrentFrame = spectrum;
+
+            var now = Stopwatch.GetTimestamp();
+            if (previousUpdate != 0)
+            {
+                longestUpdateGap = Math.Max(longestUpdateGap, Stopwatch.GetElapsedTime(previousUpdate, now).TotalMilliseconds);
+            }
+
+            previousUpdate = now;
+            receivedFrames += count;
+            displayedFrames++;
+            var elapsed = Stopwatch.GetElapsedTime(measurementStart, now).TotalSeconds;
+            if (elapsed >= 1)
+            {
+                LoadSummary = $"{receivedFrames / elapsed:F0} input/s   {displayedFrames / elapsed:F0} display updates/s   max gap {longestUpdateGap:F0} ms";
+                measurementStart = now;
+                receivedFrames = 0;
+                displayedFrames = 0;
+                longestUpdateGap = 0;
+            }
         }
 
         private void ApplyPreset(PresetItem preset)
@@ -131,20 +235,21 @@ namespace SpectrumWaterfallMonitor.Wpf.Demo.ViewModels
             }
 
             generationOptions = preset.Factory();
-            generator = new SpectrumGenerator(generationOptions);
-            timer.Interval = TimeSpan.FromSeconds(1.0 / generationOptions.UpdateRateHz);
 
-            CurrentFrame = new SpectrumFrame(
-                generationOptions.FrequencyStartMhz,
-                generationOptions.FrequencyEndMhz,
-                generationOptions.MinimumPowerDbm,
-                generationOptions.MaximumPowerDbm,
-                new double[generationOptions.BinCount]);
+            CurrentFrame = CreateInitialFrame(generationOptions);
+            WaterfallBatch = null;
 
             if (wasRunning)
             {
                 Start();
             }
         }
+
+        private static SpectrumFrame CreateInitialFrame(SpectrumGeneratorOptions options) => new(
+            options.FrequencyStartMhz,
+            options.FrequencyEndMhz,
+            options.MinimumPowerDbm,
+            options.MaximumPowerDbm,
+            new double[options.BinCount]);
     }
 }

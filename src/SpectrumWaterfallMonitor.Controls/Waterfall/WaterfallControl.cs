@@ -2,9 +2,11 @@ using SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure;
 using SpectrumWaterfallMonitor.Core.Models;
 using SpectrumWaterfallMonitor.Core.Rendering;
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace SpectrumWaterfallMonitor.Controls.Waterfall
 {
@@ -22,6 +24,13 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
         private readonly Random randomSource;
 
         private GradientLookup gradientLookup;
+        private object? timedStream;
+        private long lastTimedRow = -1;
+        private long firstTimedRow = -1;
+        private long renderedTimedRow = -1;
+        private long lastQueuedTimedRow = -1;
+        private readonly Queue<TimedWaterfallBatch> pendingTimedBatches = new();
+        private bool retryScheduled;
 
         public WaterfallControl()
         {
@@ -41,6 +50,8 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
             accumulator = new SpectrumRowAccumulator();
             rowWriter = new WaterfallRowWriter(randomSource);
             renderer = new WaterfallRenderer();
+            Loaded += (_, _) => FlushTimedRows();
+            Unloaded += (_, _) => CancelTimedRetry();
         }
 
         /// <summary>
@@ -59,6 +70,67 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnSpectrumFrameChanged));
 
+        /// <summary>Gets or sets an optional frequency range shared with another control.
+        /// Null enables the built-in mouse zoom and pan.</summary>
+        public FrequencyRange? VisibleFrequencyRange
+        {
+            get => (FrequencyRange?)GetValue(VisibleFrequencyRangeProperty);
+            set => SetValue(VisibleFrequencyRangeProperty, value);
+        }
+
+        public static readonly DependencyProperty VisibleFrequencyRangeProperty =
+            DependencyProperty.Register(nameof(VisibleFrequencyRange), typeof(FrequencyRange),
+                typeof(WaterfallControl), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        /// <summary>
+        /// Gets or sets the next batch of fixed-duration rows. Use this property instead of SpectrumFrame
+        /// for timestamped input. Setting it to null clears the timed history.
+        /// </summary>
+        public TimedWaterfallBatch? WaterfallBatch
+        {
+            get => (TimedWaterfallBatch?)GetValue(WaterfallBatchProperty);
+            set => SetValue(WaterfallBatchProperty, value);
+        }
+
+        public static readonly DependencyProperty WaterfallBatchProperty =
+            DependencyProperty.Register(
+                nameof(WaterfallBatch), typeof(TimedWaterfallBatch), typeof(WaterfallControl),
+                new FrameworkPropertyMetadata(null, OnWaterfallBatchChanged));
+
+        /// <summary>Gets the acquisition interval at a vertical point in the displayed timed waterfall.</summary>
+        public bool TryGetTimedRowIndex(double y, out long index)
+        {
+            index = -1;
+            if (!double.IsFinite(y) || y < 0 || y >= ActualHeight || renderedTimedRow < 0 ||
+                bitmapBuffer.Bitmap is not { } bitmap)
+            {
+                return false;
+            }
+
+            var offset = Math.Min(bitmap.PixelHeight - 1, (int)(y / ActualHeight * bitmap.PixelHeight));
+            var row = renderedTimedRow - offset;
+            if (row < firstTimedRow)
+            {
+                return false;
+            }
+
+            index = row;
+            return true;
+        }
+
+        private static void OnWaterfallBatchChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+        {
+            var control = (WaterfallControl)dependencyObject;
+            if (e.NewValue is TimedWaterfallBatch batch)
+            {
+                control.AppendBatch(batch);
+            }
+            else
+            {
+                control.ResetBuffer();
+            }
+        }
+
         /// <summary>
         /// Gets or sets the number of rows kept in the waterfall history.
         /// </summary>
@@ -74,6 +146,24 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 typeof(int),
                 typeof(WaterfallControl),
                 new FrameworkPropertyMetadata(256, FrameworkPropertyMetadataOptions.AffectsRender, OnHistoryLineCountChanged));
+
+        /// <summary>
+        /// Gets or sets the maximum width of the history bitmap in pixels. Zero uses one pixel per input bin.
+        /// Changing the limit clears the history. Each reduced pixel keeps the strongest bin in its range.
+        /// </summary>
+        public int MaximumBitmapWidth
+        {
+            get => (int)GetValue(MaximumBitmapWidthProperty);
+            set => SetValue(MaximumBitmapWidthProperty, value);
+        }
+
+        public static readonly DependencyProperty MaximumBitmapWidthProperty =
+            DependencyProperty.Register(
+                nameof(MaximumBitmapWidth),
+                typeof(int),
+                typeof(WaterfallControl),
+                new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender, OnHistoryLineCountChanged),
+                value => (int)value >= 0);
 
         /// <summary>
         /// Gets or sets the current horizontal zoom factor.
@@ -196,7 +286,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 return;
             }
 
-            if (e.NewValue is SpectrumFrame frame)
+            if (control.WaterfallBatch is null && e.NewValue is SpectrumFrame frame)
             {
                 control.HandleFrame(frame);
             }
@@ -216,7 +306,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
         {
             base.OnMouseWheel(e);
 
-            if (ActualWidth <= 0 || ActualHeight <= 0)
+            if (VisibleFrequencyRange is not null || ActualWidth <= 0 || ActualHeight <= 0)
             {
                 return;
             }
@@ -234,6 +324,11 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonDown(e);
+            if (VisibleFrequencyRange is not null)
+            {
+                return;
+            }
+
             Focus();
 
             if (e.ClickCount >= 2)
@@ -288,8 +383,12 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
         protected override void OnRender(DrawingContext drawingContext)
         {
             base.OnRender(drawingContext);
+            renderedTimedRow = -1;
 
-            EnsureBitmap();
+            if (WaterfallBatch is null)
+            {
+                EnsureBitmap(SpectrumFrame?.PowerDbmValues.Length ?? 0);
+            }
 
             if (bitmapBuffer.Bitmap is not { } bitmap)
             {
@@ -298,31 +397,61 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
             }
 
             viewport.Set(ZoomFactor, PanX);
+            var zoom = viewport.Zoom;
+            var pan = viewport.Pan;
+            if (VisibleFrequencyRange is { } visible)
+            {
+                var first = WaterfallBatch?.FrequencyStartMhz ?? SpectrumFrame?.FrequencyStartMhz ?? 0;
+                var last = WaterfallBatch?.FrequencyEndMhz ?? SpectrumFrame?.FrequencyEndMhz ?? 0;
+                if (!FrequencyViewport.TryResolve(visible, first, last, out var start, out var end))
+                {
+                    drawingContext.DrawRectangle(Brushes.Black, null, new Rect(0, 0, ActualWidth, ActualHeight));
+                    return;
+                }
+
+                var span = end - start;
+                zoom = 1 / span;
+                pan = span < 1 ? (start + end - 1) / (1 - span) : 0;
+            }
+
             renderer.Render(
                 drawingContext,
                 bitmap,
                 bitmapBuffer.NewestRow,
                 ActualWidth,
                 ActualHeight,
-                viewport.Zoom,
-                viewport.Pan);
+                zoom,
+                pan);
+            renderedTimedRow = lastTimedRow;
         }
 
         private void ResetBuffer()
         {
             bitmapBuffer.Reset();
             accumulator.Reset();
+            timedStream = null;
+            lastTimedRow = -1;
+            firstTimedRow = -1;
+            renderedTimedRow = -1;
+            lastQueuedTimedRow = -1;
+            pendingTimedBatches.Clear();
+            CancelTimedRetry();
             InvalidateVisual();
         }
 
-        private void EnsureBitmap()
+        private void EnsureBitmap(int binWidth)
         {
-            var binWidth = SpectrumFrame?.PowerDbmValues.Length ?? 0;
             var historyHeight = HistoryLineCount;
 
             if (binWidth <= 0 || historyHeight <= 0)
             {
                 return;
+            }
+
+            var widthLimit = MaximumBitmapWidth;
+            if (widthLimit > 0)
+            {
+                binWidth = Math.Min(binWidth, widthLimit);
             }
 
             if (bitmapBuffer.Ensure(binWidth, historyHeight))
@@ -334,7 +463,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
 
         private void HandleFrame(SpectrumFrame frame)
         {
-            EnsureBitmap();
+            EnsureBitmap(frame.PowerDbmValues.Length);
 
             if (bitmapBuffer.Bitmap is not { } bitmap)
             {
@@ -365,15 +494,133 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall
                 return;
             }
 
-            rowWriter.WriteRowToBitmap(
-                bitmapBuffer,
-                bitmap,
-                row,
-                minimum,
-                maximum,
-                Math.Max(0.0, DitherDb),
-                Gamma <= 0 ? 1.0 : Gamma,
-                gradientLookup);
+            bitmap.Lock();
+            try
+            {
+                WriteLockedRow(bitmap, row, minimum, maximum);
+            }
+            finally
+            {
+                bitmap.Unlock();
+            }
+        }
+
+        private void AppendBatch(TimedWaterfallBatch batch)
+        {
+            if (!ReferenceEquals(timedStream, batch.Stream))
+            {
+                ResetBuffer();
+                timedStream = batch.Stream;
+                lastTimedRow = batch.FirstIndex - 1;
+                lastQueuedTimedRow = lastTimedRow;
+            }
+
+            EnsureBitmap(batch.BinCount);
+            if (bitmapBuffer.Bitmap is not { } bitmap || batch.LastIndex <= lastQueuedTimedRow)
+            {
+                return;
+            }
+
+            lastQueuedTimedRow = batch.LastIndex;
+            pendingTimedBatches.Enqueue(batch);
+            var oldestVisibleRow = lastQueuedTimedRow - bitmap.PixelHeight + 1;
+            while (pendingTimedBatches.TryPeek(out var oldest) && oldest.LastIndex < oldestVisibleRow)
+            {
+                pendingTimedBatches.Dequeue();
+            }
+
+            FlushTimedRows();
+        }
+
+        private void FlushTimedRows()
+        {
+            if (pendingTimedBatches.Count == 0 || bitmapBuffer.Bitmap is not { } bitmap)
+            {
+                CancelTimedRetry();
+                return;
+            }
+
+            if (!bitmap.TryLock(new Duration(TimeSpan.Zero)))
+            {
+                if (IsLoaded && !retryScheduled)
+                {
+                    CompositionTarget.Rendering += OnTimedRetry;
+                    retryScheduled = true;
+                }
+
+                return;
+            }
+
+            CancelTimedRetry();
+            var minimum = DisplayMinimumPowerDbm;
+            var maximum = Math.Max(minimum + 1.0, DisplayMaximumPowerDbm);
+            accumulator.SetTarget(1, 1);
+            try
+            {
+                var oldestVisibleRow = lastQueuedTimedRow - bitmap.PixelHeight + 1;
+                while (pendingTimedBatches.TryPeek(out var batch))
+                {
+                    WriteLockedBatch(bitmap, batch, Math.Max(lastTimedRow + 1, oldestVisibleRow), minimum, maximum);
+                    pendingTimedBatches.Dequeue();
+                }
+            }
+            finally
+            {
+                bitmap.Unlock();
+            }
+
+            InvalidateVisual();
+        }
+
+        private void WriteLockedBatch(WriteableBitmap bitmap, TimedWaterfallBatch batch,
+            long firstIndex, double minimum, double maximum)
+        {
+            var rows = batch.Rows;
+            var position = 0;
+            while (position < rows.Count && rows[position].Index < firstIndex)
+            {
+                position++;
+            }
+
+            for (var index = firstIndex; index <= batch.LastIndex; index++)
+            {
+                double[]? row = null;
+                if (position < rows.Count && rows[position].Index == index)
+                {
+                    if (accumulator.TryAccumulateMaxRow(rows[position].Peaks.PowerDbmValues,
+                        bitmap.PixelWidth, minimum, maximum, out var values))
+                    {
+                        row = values;
+                    }
+
+                    position++;
+                }
+
+                WriteLockedRow(bitmap, row, minimum, maximum);
+                if (firstTimedRow < 0)
+                {
+                    firstTimedRow = index;
+                }
+                lastTimedRow = index;
+            }
+        }
+
+        private void OnTimedRetry(object? sender, EventArgs e) => FlushTimedRows();
+
+        private void CancelTimedRetry()
+        {
+            if (retryScheduled)
+            {
+                CompositionTarget.Rendering -= OnTimedRetry;
+                retryScheduled = false;
+            }
+        }
+
+        private void WriteLockedRow(WriteableBitmap bitmap, double[]? row,
+            double minimum, double maximum)
+        {
+            rowWriter.WriteLockedRow(bitmapBuffer, bitmap, row, minimum, maximum,
+                Math.Max(0.0, DitherDb), Gamma <= 0 ? 1.0 : Gamma, gradientLookup);
         }
     }
 }

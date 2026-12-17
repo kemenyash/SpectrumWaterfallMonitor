@@ -6,24 +6,32 @@
         xmlns:waterfall="clr-namespace:SpectrumWaterfallMonitor.Controls.Waterfall;assembly=SpectrumWaterfallMonitor.Controls"
         xmlns:spectrum="clr-namespace:SpectrumWaterfallMonitor.Controls.Spectrum;assembly=SpectrumWaterfallMonitor.Controls"
         xmlns:viewModels="clr-namespace:SpectrumWaterfallMonitor.Wpf.Demo.ViewModels"
-        xmlns:local="clr-namespace:SpectrumWaterfallMonitor.Wpf.Demo"
+        xmlns:inspection="clr-namespace:SpectrumWaterfallMonitor.Controls.Inspection;assembly=SpectrumWaterfallMonitor.Controls"
         Title="Spectrum and Waterfall Monitor"
-        Width="950"
-        Height="650"
+        Width="1180"
+        Height="720"
+        MinWidth="815"
+        MinHeight="470"
         WindowStartupLocation="CenterScreen"
         mc:Ignorable="d">
     <Window.DataContext>
         <viewModels:MainViewModel />
     </Window.DataContext>
 
-    <Grid Margin="10">
+    <TabControl>
+      <TabItem Header="Live I/Q">
+        <inspection:SpectrumWaterfallView Source="{Binding LiveIqSource}" />
+      </TabItem>
+      <TabItem Header="Spectrum presets">
+       <Grid Margin="10" Unloaded="OnPresetsUnloaded">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="2*" />
             <RowDefinition Height="3*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <StackPanel Margin="0,0,0,8">
+          <StackPanel Orientation="Horizontal">
             <Button Content="Start" Width="90" Margin="0,0,8,0" Command="{Binding StartCommand}" />
             <Button Content="Stop" Width="90" Command="{Binding StopCommand}" />
 
@@ -32,10 +40,24 @@
                       DisplayMemberPath="Name"
                       ItemsSource="{Binding Presets}"
                       SelectedItem="{Binding SelectedPreset}" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding LoadSummary}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <CheckBox Content="Inspect band" VerticalAlignment="Center" IsChecked="{Binding InspectBand}" />
+            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" IsEnabled="{Binding InspectBand}">
+                <TextBlock Width="110" VerticalAlignment="Center" Text="{Binding CenterMhz, StringFormat='Center {0:F1} MHz'}" />
+                <Slider Width="160" Minimum="90" Maximum="110" Value="{Binding CenterMhz}"
+                        AutomationProperties.Name="Center frequency in MHz" />
+                <TextBlock Width="100" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding SpanMhz, StringFormat='Span {0:F1} MHz'}" />
+                <Slider Width="120" Minimum="0.1" Maximum="20" Value="{Binding SpanMhz}"
+                        AutomationProperties.Name="Frequency span in MHz" />
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
 
         <Border Grid.Row="1" Padding="6" Background="#000" BorderBrush="#2a2a2a" BorderThickness="1" CornerRadius="6">
-            <spectrum:SpectrumControl SpectrumFrame="{Binding CurrentFrame}" />
+            <spectrum:SpectrumControl SpectrumFrame="{Binding CurrentFrame}"
+                                      VisibleFrequencyRange="{Binding VisibleFrequencyRange}" />
         </Border>
 
         <Border Grid.Row="2"
@@ -46,7 +68,11 @@
                 BorderThickness="1"
                 CornerRadius="6">
             <waterfall:WaterfallControl HistoryLineCount="{Binding HistoryLineCount}"
-                                        SpectrumFrame="{Binding CurrentFrame}" />
+                                        MaximumBitmapWidth="2048"
+                                        WaterfallBatch="{Binding WaterfallBatch}"
+                                        VisibleFrequencyRange="{Binding VisibleFrequencyRange}" />
         </Border>
-    </Grid>
+       </Grid>
+      </TabItem>
+    </TabControl>
 </Window>

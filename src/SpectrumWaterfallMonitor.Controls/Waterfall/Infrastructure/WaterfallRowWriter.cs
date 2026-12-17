@@ -14,10 +14,11 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
             this.randomSource = randomSource;
         }
 
-        public void WriteRowToBitmap(
+        // The caller holds the bitmap lock across every row in the batch.
+        public void WriteLockedRow(
             WaterfallBitmapBuffer buffer,
             WriteableBitmap bitmap,
-            double[] rowPowerDbm,
+            double[]? rowPowerDbm,
             double minimum,
             double maximum,
             double ditherDb,
@@ -32,7 +33,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
                 return;
             }
 
-            if (rowPowerDbm.Length < width)
+            if (rowPowerDbm is not null && rowPowerDbm.Length < width)
             {
                 return;
             }
@@ -47,16 +48,19 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
 
             var inverseRange = 1.0 / (maximum - minimum);
 
-            bitmap.Lock();
-            try
+            unsafe
             {
-                unsafe
+                var basePointer = (byte*)bitmap.BackBuffer;
+                var stride = bitmap.BackBufferStride;
+
+                var rowPointer = (uint*)(basePointer + rowIndex * stride);
+
+                if (rowPowerDbm is null)
                 {
-                    var basePointer = (byte*)bitmap.BackBuffer;
-                    var stride = bitmap.BackBufferStride;
-
-                    var rowPointer = (uint*)(basePointer + rowIndex * stride);
-
+                    new Span<uint>(rowPointer, width).Fill(gradientLookup.ResolvePackedBgra32(0));
+                }
+                else
+                {
                     for (var x = 0; x < width; x++)
                     {
                         var value = rowPowerDbm[x];
@@ -87,12 +91,9 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
                     }
                 }
 
-                bitmap.AddDirtyRect(new Int32Rect(0, rowIndex, width, 1));
             }
-            finally
-            {
-                bitmap.Unlock();
-            }
+
+            bitmap.AddDirtyRect(new Int32Rect(0, rowIndex, width, 1));
         }
     }
 }

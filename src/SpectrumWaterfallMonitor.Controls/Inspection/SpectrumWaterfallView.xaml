@@ -1,0 +1,78 @@
+<UserControl x:Class="SpectrumWaterfallMonitor.Controls.Inspection.SpectrumWaterfallView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:spectrum="clr-namespace:SpectrumWaterfallMonitor.Controls.Spectrum"
+        xmlns:waterfall="clr-namespace:SpectrumWaterfallMonitor.Controls.Waterfall">
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*" MinWidth="300" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="2*" MinWidth="270" />
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="2*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="3*" />
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,6">
+                <TextBlock FontWeight="SemiBold" Text="Live I/Q spectrum" />
+                <TextBlock Text="Select a band on the spectrum or click an event in the waterfall." />
+            </StackPanel>
+            <Grid x:Name="Overview" Grid.Row="1" Background="Black" Cursor="Cross" ClipToBounds="True"
+                  MouseLeftButtonDown="OnOverviewDown" MouseLeftButtonUp="OnOverviewUp"
+                  MouseMove="OnOverviewMove" MouseWheel="OnOverviewWheel" LostMouseCapture="OnOverviewLostCapture"
+                  SizeChanged="OnOverviewSizeChanged">
+                <spectrum:SpectrumControl x:Name="OverviewSpectrum" IsHitTestVisible="False" />
+                <Canvas IsHitTestVisible="False">
+                    <Rectangle x:Name="Selection" Fill="#3035B8FF" Stroke="#FF35B8FF" />
+                </Canvas>
+            </Grid>
+            <TextBlock x:Name="LiveStatus" Grid.Row="2" Margin="0,10,0,6" />
+            <Grid Grid.Row="3" ClipToBounds="True" PreviewMouseLeftButtonDown="OnWaterfallClick">
+                <waterfall:WaterfallControl x:Name="LiveWaterfall" HistoryLineCount="{Binding HistoryLineCount, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            DisplayMinimumPowerDbm="-65" DisplayMaximumPowerDbm="5" />
+                <Canvas IsHitTestVisible="False">
+                    <Rectangle x:Name="PinnedMarker" Fill="#80FFB44D" Visibility="Collapsed" />
+                </Canvas>
+            </Grid>
+        </Grid>
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,6">
+                <TextBlock FontWeight="SemiBold" Text="Band inspection" />
+                <TextBlock TextWrapping="Wrap" Text="Scroll or pinch over either plot to zoom. " />
+                <TextBlock x:Name="BandLabel" />
+                <DockPanel Margin="0,4,0,0">
+                    <Button x:Name="ReturnToLiveButton" DockPanel.Dock="Right" Content="Back to live" Padding="6,2"
+                            Click="OnReturnToLive" IsEnabled="False" />
+                    <TextBlock x:Name="InspectionStatus" VerticalAlignment="Center" Text="Live inspection" />
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button x:Name="SaveCapture" Content="Save I/Q…" Padding="6,2" IsEnabled="False"
+                            Click="OnSaveCapture" />
+                    <Button x:Name="OpenCapture" Content="Open I/Q…" Padding="6,2" Margin="6,0,0,0"
+                            Click="OnOpenCapture" />
+                </StackPanel>
+                <TextBlock x:Name="FileStatus" TextWrapping="Wrap" Margin="0,4,0,0" />
+            </StackPanel>
+            <TextBlock x:Name="NormalLabel" Grid.Row="1" Margin="0,8,0,6" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <spectrum:SpectrumControl x:Name="NormalSpectrum" Grid.Row="2" IsManipulationEnabled="True"
+                                      PreviewMouseWheel="OnComparisonWheel" ManipulationStarting="OnComparisonManipulationStarting"
+                                      ManipulationDelta="OnComparisonManipulationDelta" />
+            <TextBlock x:Name="ZoomLabel" Grid.Row="3" Margin="0,10,0,6" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <spectrum:SpectrumControl x:Name="ZoomSpectrum" Grid.Row="4" IsManipulationEnabled="True"
+                                      PreviewMouseWheel="OnComparisonWheel" ManipulationStarting="OnComparisonManipulationStarting"
+                                      ManipulationDelta="OnComparisonManipulationDelta" />
+        </Grid>
+    </Grid>
+</UserControl>
+
+

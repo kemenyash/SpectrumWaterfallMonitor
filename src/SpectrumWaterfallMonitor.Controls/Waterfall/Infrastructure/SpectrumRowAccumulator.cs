@@ -5,6 +5,8 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
     internal sealed class SpectrumRowAccumulator
     {
         private double[] maximumRow;
+        private int[] binRangeEnds = Array.Empty<int>();
+        private int mappedBinCount;
         private int accumulationCount;
         private int accumulationTarget;
 
@@ -48,29 +50,36 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
                 accumulationCount = 0;
             }
 
+            if (values.Length != mappedBinCount)
+            {
+                mappedBinCount = values.Length;
+                binRangeEnds = Array.Empty<int>();
+                accumulationCount = 0;
+            }
+
+            if (values.Length > outputWidth && binRangeEnds.Length != outputWidth)
+            {
+                binRangeEnds = new int[outputWidth];
+                for (var x = 0; x < outputWidth; x++)
+                {
+                    binRangeEnds[x] = (int)((long)(x + 1) * values.Length / outputWidth);
+                }
+            }
+
+            var fromIndex = 0;
             for (var screenX = 0; screenX < outputWidth; screenX++)
             {
-                var fromIndex = (int)((long)screenX * values.Length / outputWidth);
-                var toIndex = (int)((long)(screenX + 1) * values.Length / outputWidth);
-
-                if (fromIndex < 0)
+                int toIndex;
+                if (values.Length > outputWidth)
                 {
-                    fromIndex = 0;
+                    toIndex = binRangeEnds[screenX];
                 }
-
-                if (fromIndex >= values.Length)
+                else
                 {
-                    fromIndex = values.Length - 1;
-                }
-
-                if (toIndex <= fromIndex)
-                {
+                    fromIndex = values.Length == outputWidth
+                        ? screenX
+                        : (int)((long)screenX * values.Length / outputWidth);
                     toIndex = fromIndex + 1;
-                }
-
-                if (toIndex > values.Length)
-                {
-                    toIndex = values.Length;
                 }
 
                 var best = minimum;
@@ -83,6 +92,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
                         best = candidate;
                     }
                 }
+                fromIndex = toIndex;
 
                 if (best < minimum)
                 {
@@ -121,6 +131,8 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
         public void Reset()
         {
             maximumRow = Array.Empty<double>();
+            binRangeEnds = Array.Empty<int>();
+            mappedBinCount = 0;
             accumulationCount = 0;
             accumulationTarget = 1;
         }

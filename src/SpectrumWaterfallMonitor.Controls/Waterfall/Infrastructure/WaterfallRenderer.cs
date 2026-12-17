@@ -6,14 +6,7 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
 {
     internal sealed class WaterfallRenderer
     {
-        private readonly ImageBrush topSegmentBrush;
-        private readonly ImageBrush bottomSegmentBrush;
-
-        public WaterfallRenderer()
-        {
-            topSegmentBrush = CreateImageBrush();
-            bottomSegmentBrush = CreateImageBrush();
-        }
+        private RectangleGeometry? viewportClip;
 
         public void Render(
             DrawingContext drawingContext,
@@ -24,7 +17,14 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
             double zoom,
             double pan)
         {
-            drawingContext.PushClip(new RectangleGeometry(new Rect(0, 0, actualWidth, actualHeight)));
+            var viewport = new Rect(0, 0, actualWidth, actualHeight);
+            if (viewportClip is null || viewportClip.Rect != viewport)
+            {
+                viewportClip = new RectangleGeometry(viewport);
+                viewportClip.Freeze();
+            }
+
+            drawingContext.PushClip(viewportClip);
 
             var pushedTransform = false;
 
@@ -50,44 +50,20 @@ namespace SpectrumWaterfallMonitor.Controls.Waterfall.Infrastructure
             drawingContext.Pop();
         }
 
-        private void DrawBitmapWithWrap(DrawingContext drawingContext, WriteableBitmap bitmap, int newestRow, double w, double h)
+        private static void DrawBitmapWithWrap(DrawingContext drawingContext, WriteableBitmap bitmap, int newestRow,
+            double width, double height)
         {
             var pixelHeight = bitmap.PixelHeight;
-            if (pixelHeight <= 0 || newestRow < 0)
+            if (newestRow <= 0)
             {
-                drawingContext.DrawImage(bitmap, new Rect(0, 0, w, h));
+                drawingContext.DrawImage(bitmap, new Rect(0, 0, width, height));
                 return;
             }
 
-            var topRows = pixelHeight - newestRow;
-            var bottomRows = newestRow;
-
-            var topHeight = h * topRows / pixelHeight;
-
-            topSegmentBrush.ImageSource = bitmap;
-            topSegmentBrush.Viewbox = new Rect(0, (double)newestRow / pixelHeight, 1, (double)topRows / pixelHeight);
-            drawingContext.DrawRectangle(topSegmentBrush, null, new Rect(0, 0, w, topHeight));
-
-            if (bottomRows > 0)
-            {
-                bottomSegmentBrush.ImageSource = bitmap;
-                bottomSegmentBrush.Viewbox = new Rect(0, 0, 1, (double)bottomRows / pixelHeight);
-                drawingContext.DrawRectangle(bottomSegmentBrush, null, new Rect(0, topHeight, w, h - topHeight));
-            }
-        }
-
-        private static ImageBrush CreateImageBrush()
-        {
-            var brush = new ImageBrush
-            {
-                ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-                Stretch = Stretch.Fill,
-                AlignmentX = AlignmentX.Left,
-                AlignmentY = AlignmentY.Top
-            };
-
-            RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.NearestNeighbor);
-            return brush;
+            var offset = height * newestRow / pixelHeight;
+            // The viewport clip exposes the tail of the first copy and the head of the second.
+            drawingContext.DrawImage(bitmap, new Rect(0, -offset, width, height));
+            drawingContext.DrawImage(bitmap, new Rect(0, height - offset, width, height));
         }
     }
 }
