@@ -6,7 +6,7 @@
     <Grid Margin="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="3*" MinWidth="300" />
-            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="16" />
             <ColumnDefinition Width="2*" MinWidth="270" />
         </Grid.ColumnDefinitions>
         <Grid Grid.Column="0">
@@ -38,6 +38,10 @@
                 </Canvas>
             </Grid>
         </Grid>
+        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                      Background="#D8DEE5" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                      ShowsPreview="True" ToolTip="Resize the live and inspection panes"
+                      AutomationProperties.Name="Live and inspection pane divider" />
         <Grid Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -48,7 +52,7 @@
             </Grid.RowDefinitions>
             <StackPanel Margin="0,0,0,6">
                 <TextBlock FontWeight="SemiBold" Text="Band inspection" />
-                <TextBlock TextWrapping="Wrap" Text="Scroll or pinch over either plot to zoom. " />
+                <TextBlock TextWrapping="Wrap" Text="Scroll or pinch over either plot to zoom." />
                 <TextBlock x:Name="BandLabel" />
                 <DockPanel Margin="0,4,0,0">
                     <Button x:Name="ReturnToLiveButton" DockPanel.Dock="Right" Content="Back to live" Padding="6,2"

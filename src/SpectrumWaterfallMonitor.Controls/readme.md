@@ -2,7 +2,9 @@
 
 **Responsive spectrum and waterfall displays for live I/Q and high-rate spectrum streams.** Add one bindable WPF control to monitor a band, inspect a short burst on the waterfall, and compare display zoom with narrowband Zoom FFT while the live feed keeps running.
 
-![Live I/Q spectrum and time-aligned waterfall beside the synchronized zoom comparison](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/live-iq-workspace.jpg)
+![Full-width Radio Ether spectrum and waterfall with multiple signals](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/preset-radio-ether.jpg)
+
+*Radio Ether preset showing narrow carriers and a wide signal across the simulated band.*
 
 ## What you can build
 
@@ -128,10 +130,24 @@ For high-resolution inputs or dashboards with many waterfalls, set `MaximumBitma
 
 ## Try the demo
 
-Start with **Live I/Q**. Zoom into two tones 500 Hz apart, or reopen a saved burst while the live spectrum and waterfall keep updating. The example compares **1,000 Hz per bin** for display zoom with **125 Hz per bin** for the selected Zoom FFT setting. [Demo source and run instructions](https://github.com/kemenyash/SpectrumWaterfallMonitor/tree/master/samples/SpectrumWaterfallMonitor.Wpf.Demo)
+Start with **Live I/Q**. Zoom into two tones 500 Hz apart, or reopen a saved burst while the live spectrum and waterfall keep updating. Drag the divider to give the overview or the comparison plots more room. The example compares **1,000 Hz per bin** for display zoom with **125 Hz per bin** for the selected Zoom FFT setting. [Demo source and run instructions](https://github.com/kemenyash/SpectrumWaterfallMonitor/tree/master/samples/SpectrumWaterfallMonitor.Wpf.Demo)
+
+![Live I/Q spectrum and time-aligned waterfall beside the synchronized zoom comparison](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/live-iq-workspace.jpg)
 
 ![Saved two-tone burst reopened with two resolved Zoom FFT peaks while live rows continue](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/zoom-fft-capture.jpg)
 
-Open **Spectrum presets** and select **High Throughput** to exercise the standalone controls with a synthetic source configured for **16,384 bins and 240 input frames per second**. The status line reports the observed input rate, UI updates, and longest gap. These figures depend on the machine and window size.
+### Spectrum presets
+
+The second tab gives the standalone spectrum and waterfall the full window width.
+
+**Drifting Carrier** shows a carrier changing frequency over time.
+
+![Full-width Drifting Carrier spectrum with a curved trace across the waterfall history](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/preset-drifting-carrier.jpg)
+
+**Wideband Block** shows the width and changing edges of a broadband signal.
+
+![Full-width spectrum and waterfall of a wideband signal](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/preset-wideband-block.jpg)
+
+**High Throughput** uses a synthetic stream configured for **16,384 bins and 240 input frames per second**. The status line reports observed input, UI updates, and the longest gap. These figures depend on the machine and window size.
 
 ![High-throughput preset showing the spectrum, waterfall, and observed input and display update rates](https://raw.githubusercontent.com/kemenyash/SpectrumWaterfallMonitor/master/assets/high-throughput-demo.jpg)

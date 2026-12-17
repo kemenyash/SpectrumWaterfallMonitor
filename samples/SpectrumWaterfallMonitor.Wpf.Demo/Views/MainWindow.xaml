@@ -8,8 +8,8 @@
         xmlns:viewModels="clr-namespace:SpectrumWaterfallMonitor.Wpf.Demo.ViewModels"
         xmlns:inspection="clr-namespace:SpectrumWaterfallMonitor.Controls.Inspection;assembly=SpectrumWaterfallMonitor.Controls"
         Title="Spectrum and Waterfall Monitor"
-        Width="1180"
-        Height="720"
+        Width="1600"
+        Height="900"
         MinWidth="815"
         MinHeight="470"
         WindowStartupLocation="CenterScreen"
@@ -35,7 +35,7 @@
             <Button Content="Start" Width="90" Margin="0,0,8,0" Command="{Binding StartCommand}" />
             <Button Content="Stop" Width="90" Command="{Binding StopCommand}" />
 
-            <TextBlock Margin="12,0,6,0" VerticalAlignment="Center" Foreground="White" Text="Preset:" />
+            <TextBlock Margin="12,0,6,0" VerticalAlignment="Center" Text="Preset" />
             <ComboBox Width="320"
                       DisplayMemberPath="Name"
                       ItemsSource="{Binding Presets}"

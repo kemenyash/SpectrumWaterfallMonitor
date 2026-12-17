@@ -9,6 +9,8 @@ namespace SpectrumWaterfallMonitor.Wpf.Demo
         public MainWindow()
         {
             InitializeComponent();
+            Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         }
 
         private void OnPresetsUnloaded(object sender, RoutedEventArgs e)

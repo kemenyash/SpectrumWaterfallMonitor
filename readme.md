@@ -2,7 +2,9 @@
 
 Keep a live spectrum and waterfall responsive while you zoom into a carrier or revisit a short burst. Bind one WPF control to an I/Q source for the full workspace, or use the spectrum and waterfall controls with frames from your own DSP pipeline.
 
-![Live I/Q spectrum and scrolling waterfall with the band comparison panel](assets/live-iq-workspace.jpg)
+![Full-width Radio Ether spectrum and waterfall with multiple signals](assets/preset-radio-ether.jpg)
+
+*Radio Ether preset showing narrow carriers and a wide signal across the simulated band.*
 
 ## Built for live signal tools
 
@@ -25,6 +27,28 @@ Targets **.NET 10 for Windows**. See the [package README](src/SpectrumWaterfallM
 dotnet run --project samples/SpectrumWaterfallMonitor.Wpf.Demo/SpectrumWaterfallMonitor.Wpf.Demo.csproj
 ```
 
-Open **Live I/Q** to inspect a signal or reopen a capture as the live waterfall keeps scrolling. In **Spectrum presets**, try **High Throughput** to see the observed input and UI update rates for a high-resolution synthetic stream. [Demo guide](samples/SpectrumWaterfallMonitor.Wpf.Demo/readme.md)
+Open **Live I/Q** to inspect a signal or reopen a capture as the live waterfall keeps scrolling. Drag the divider to give the overview or the comparison plots more space. [Demo guide](samples/SpectrumWaterfallMonitor.Wpf.Demo/readme.md)
+
+![Live I/Q spectrum and scrolling waterfall with the band comparison panel](assets/live-iq-workspace.jpg)
+
+### Reopen a captured burst
+
+The comparison panel resolves two tones 500 Hz apart while the live overview keeps updating.
 
 ![A saved burst reopened for Zoom FFT analysis while the live waterfall continues](assets/zoom-fft-capture.jpg)
+
+### Explore Spectrum presets
+
+The second tab uses the full window for a spectrum and waterfall. It shows how the same controls handle several signal shapes and input rates.
+
+**Drifting Carrier** shows a carrier changing frequency over time.
+
+![Full-width Drifting Carrier spectrum with a curved trace across the waterfall history](assets/preset-drifting-carrier.jpg)
+
+**Wideband Block** shows the width and changing edges of a broadband signal.
+
+![Full-width spectrum and waterfall of a wideband signal](assets/preset-wideband-block.jpg)
+
+**High Throughput** reports the observed input rate and display update rate for a stream configured for 16,384 bins and 240 input frames per second.
+
+![Full-width High Throughput preset with live update counters](assets/high-throughput-demo.jpg)

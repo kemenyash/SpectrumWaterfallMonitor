@@ -30,8 +30,16 @@ namespace SpectrumWaterfallMonitor.Wpf.Demo.DemoData
                 var time = (startSample + i) / (double)SampleRateHz;
                 var phase = 2 * Math.PI * 250 * time;
                 var drift = 2 * Math.PI * 42_000 * time + 1400 * Math.Sin(2 * Math.PI * 0.7 * time);
+                var bandPhase = 2 * Math.PI * 76_000 * time;
+                var bandEnvelope = 0.6 + 0.4 * Math.Sin(2 * Math.PI * 0.45 * time);
                 target[i] = Complex.FromPolarCoordinates(0.65, phase) +
-                    Complex.FromPolarCoordinates(0.24, -phase) + Complex.FromPolarCoordinates(0.23, drift);
+                    Complex.FromPolarCoordinates(0.24, -phase) +
+                    Complex.FromPolarCoordinates(0.23, drift) +
+                    Complex.FromPolarCoordinates(0.24, 2 * Math.PI * -91_000 * time) +
+                    Complex.FromPolarCoordinates(0.08 + 0.10 * (0.5 + 0.5 * Math.Sin(2 * Math.PI * time)),
+                        2 * Math.PI * -67_000 * time) +
+                    Complex.FromPolarCoordinates(0.22 * bandEnvelope, bandPhase + 2.8 * Math.Sin(2 * Math.PI * 3800 * time)) +
+                    Complex.FromPolarCoordinates(0.13, 2 * Math.PI * 104_000 * time);
                 if (time % 3.5 is >= 0.820 and < 0.832)
                 {
                     target[i] += Complex.FromPolarCoordinates(0.65, 2 * Math.PI * -43_000 * time) +
